@@ -1,0 +1,23 @@
+# Прошивки и распакованные образы (10+ ГБ)
+*.ipsw
+*.dmg
+*.aea
+IPSW_MOD/
+work_ipsw/
+
+# Личные логи устройств (содержат ECID, серийные номера, SHSH)
+*.log
+logs/
+restore_run*.log
+BuildManifest.plist.orig
+
+# Скомпилированные бинарники и релизные архивы (публикуются через GitHub Releases)
+bin/
+dist/
+local/
+src/
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+desktop.ini

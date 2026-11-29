@@ -22,20 +22,22 @@ export LDFLAGS="-L$PREFIX/lib -L/ucrt64/lib"
 # GCC 14-16 по умолчанию использует C23 и строгие проверки; libsrp6a-sha512 требует gnu11 + STDC_HEADERS
 export CFLAGS="-O2 -std=gnu11 -DSTDC_HEADERS=1"
 
-echo "=== 1/5: Установка зависимостей в MSYS2 UCRT64 ==="
-pacman -Sy --needed --noconfirm \
-  make autoconf automake-wrapper libtool pkgconf git \
-  mingw-w64-ucrt-x86_64-gcc \
-  mingw-w64-ucrt-x86_64-libplist \
-  mingw-w64-ucrt-x86_64-libusbmuxd \
-  mingw-w64-ucrt-x86_64-libimobiledevice-glue \
-  mingw-w64-ucrt-x86_64-libirecovery \
-  mingw-w64-ucrt-x86_64-libzip \
-  mingw-w64-ucrt-x86_64-curl \
-  mingw-w64-ucrt-x86_64-openssl \
-  mingw-w64-ucrt-x86_64-zlib \
-  mingw-w64-ucrt-x86_64-ca-certificates \
-  mingw-w64-ucrt-x86_64-pkgconf
+if [ "${SKIP_PACMAN:-0}" != "1" ]; then
+  echo "=== 1/5: Установка зависимостей в MSYS2 UCRT64 ==="
+  pacman -Sy --needed --noconfirm \
+    make autoconf automake-wrapper libtool pkgconf git \
+    mingw-w64-ucrt-x86_64-gcc \
+    mingw-w64-ucrt-x86_64-libplist \
+    mingw-w64-ucrt-x86_64-libusbmuxd \
+    mingw-w64-ucrt-x86_64-libimobiledevice-glue \
+    mingw-w64-ucrt-x86_64-libirecovery \
+    mingw-w64-ucrt-x86_64-libzip \
+    mingw-w64-ucrt-x86_64-curl \
+    mingw-w64-ucrt-x86_64-openssl \
+    mingw-w64-ucrt-x86_64-zlib \
+    mingw-w64-ucrt-x86_64-ca-certificates \
+    mingw-w64-ucrt-x86_64-pkgconf
+fi
 
 mkdir -p "$SRC_DIR" "$PREFIX"
 NPROC="$(nproc)"

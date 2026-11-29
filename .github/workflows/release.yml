@@ -1,0 +1,98 @@
+name: Build & Publish Portable Windows Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Тег релиза (например, v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-win64-portable:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 UCRT64
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            autoconf
+            automake-wrapper
+            libtool
+            pkgconf
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-libplist
+            mingw-w64-ucrt-x86_64-libusbmuxd
+            mingw-w64-ucrt-x86_64-libimobiledevice-glue
+            mingw-w64-ucrt-x86_64-libirecovery
+            mingw-w64-ucrt-x86_64-libzip
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-ca-certificates
+            mingw-w64-ucrt-x86_64-pkgconf
+
+      - name: Build libtatsu, libimobiledevice and idevicerestore from git master
+        shell: msys2 {0}
+        env:
+          SKIP_PACMAN: "1"
+        run: |
+          sed -i 's/\r$//' scripts/build_from_source.sh
+          bash scripts/build_from_source.sh
+
+      - name: Determine release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+          } elseif ("${{ inputs.tag }}") {
+            $tag = "${{ inputs.tag }}"
+          } else {
+            $tag = "v1.0.0"
+          }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Package & smoke-test portable Windows x64 ZIP
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package_portable.ps1 `
+            -MsysRoot "${{ steps.msys2.outputs.msys2-location }}" `
+            -Version "${{ steps.meta.outputs.tag }}"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "${{ steps.meta.outputs.tag }} — Portable сборка для Windows x64"
+          body: |
+            ## Автономная portable-сборка для Windows 10/11 (x64)
+
+            Не требует установки MSYS2 или компиляции. Внутри архива:
+            - Свежий `idevicerestore` (`git master` с `libtatsu` и поддержкой iOS 18 / 26 / 27 Cryptex/Splat)
+            - `irecovery` (`libirecovery 1.4+`) и `idevice_id`
+            - Все необходимые DLL и `ca-bundle.crt` для HTTPS-запросов к серверам Apple TSS
+            - Интерактивный мастер **`run.bat`** / `fix_error_1110.ps1` (**без флагов стирания данных**)
+
+            ### Быстрый запуск
+            1. Скачай и распакуй архив целиком на диск, где свободно минимум **15 ГБ**.
+            2. Убедись, что установлено приложение **Устройства Apple (Apple Devices)** из Microsoft Store (или iTunes).
+            3. Подключи iPhone в **Recovery Mode** и запусти **`run.bat`**.
+          files: dist/iphone-error-1110-fix-${{ steps.meta.outputs.tag }}-win64-portable.zip
+          fail_on_unmatched_files: true
